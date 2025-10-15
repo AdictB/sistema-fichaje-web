@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema de Fichaje Web</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .entrada { background-color: #d4f8d4; }
+        .salida { background-color: #ffe0e0; }
+        .filtros { margin-bottom: 20px; }
+        .filtros input, .filtros select { margin-right: 10px; padding: 5px; }
+        .filtros button { padding: 5px 10px; }
+    </style>
+</head>
+<body>
+    <h1>Sistema de Fichaje</h1>
+
+    <!-- Filtros -->
+    <div class="filtros">
+        <form method="GET">
+            <input type="text" name="nombre" placeholder="Nombre" value="{{ request.args.get('nombre', '') }}">
+            <select name="grupo">
+                <option value="">Todos los grupos</option>
+                <option value="equipo_azul" {% if request.args.get('grupo') == 'equipo_azul' %}selected{% endif %}>Equipo Azul</option>
+                <option value="equipo_rojo" {% if request.args.get('grupo') == 'equipo_rojo' %}selected{% endif %}>Equipo Rojo</option>
+            </select>
+            <input type="date" name="fecha_inicio" value="{{ request.args.get('fecha_inicio', '') }}">
+            <input type="date" name="fecha_fin" value="{{ request.args.get('fecha_fin', '') }}">
+            <button type="submit">Filtrar</button>
+        </form>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha y Hora</th>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th>Grupo</th>
+                <th>Cámara</th>
+                <th>Foto</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in registros %}
+            <tr class="{{ r.tipo.lower() }}">
+                <td>{{ r.fecha_hora }}</td>
+                <td>{{ r.nombre }}</td>
+                <td>{{ r.tipo }}</td>
+                <td>{{ r.grupo }}</td>
+                <td>{{ r.camara }}</td>
+                <td>
+                    {% if r.foto %}
+                        <img src="{{ url_for('static', filename='fichajes/' + r.grupo + '/' + r.tipo.lower() + '/' + r.foto) }}" width="100">
+                    {% else %}
+                        Sin foto
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Consultas -->
+    <h2>Consultas Avanzadas</h2>
+    <div>
+        <h3>Tiempo trabajado en un día</h3>
+        <input type="text" id="nombre_consulta" placeholder="Nombre">
+        <input type="date" id="fecha_consulta">
+        <button onclick="consultarTiempo()">Consultar</button>
+        <p id="resultado_tiempo"></p>
+    </div>
+
+    <div>
+        <h3>Días fichados</h3>
+        <input type="text" id="nombre_dias" placeholder="Nombre">
+        <button onclick="consultarDias()">Consultar Días</button>
+        <p id="resultado_dias"></p>
+    </div>
+
+    <script>
+        function consultarTiempo() {
+            const nombre = document.getElementById('nombre_consulta').value;
+            const fecha = document.getElementById('fecha_consulta').value;
+            if (!nombre || !fecha) {
+                alert('Completa ambos campos');
+                return;
+            }
+            fetch(`/consultas?nombre=${nombre}&fecha=${fecha}`)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('resultado_tiempo').innerText = `Tiempo trabajado: ${data.tiempo_trabajado_minutos || 0} minutos`;
+                });
+        }
+
+        function consultarDias() {
+            const nombre = document.getElementById('nombre_dias').value;
+            if (!nombre) {
+                alert('Completa el nombre');
+                return;
+            }
+            fetch(`/consultas?nombre=${nombre}`)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('resultado_dias').innerText = `Días fichados: ${data.dias_fichados ? data.dias_fichados.join(', ') : 'Ninguno'}`;
+                });
+        }
+    </script>
+</body>
+</html>
